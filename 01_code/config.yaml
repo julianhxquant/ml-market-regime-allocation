@@ -1,0 +1,98 @@
+# All tunable research choices live here. Python modules read this file
+# and do not embed a second copy of these values.
+
+project:
+  name: ml-market-regime-allocation
+  random_state: 42
+  annualization_factor: 252
+
+data:
+  risky_assets: [SPY]
+  defensive_assets: [TLT, GLD]
+  portfolio_assets: [SPY, TLT, GLD]
+  risk_indicators: [HYG, LQD, "^VIX", "^VIX3M"]
+  equity_ticker: SPY
+  bond_ticker: TLT
+  credit_high_yield: HYG
+  credit_investment_grade: LQD
+  vix_ticker: "^VIX"
+  vix3m_ticker: "^VIX3M"
+  # Extra history so trailing windows are fully populated on the first
+  # in-sample date. Estimation itself starts at insample_start.
+  history_start: "2008-01-01"
+  insample_start: "2010-01-01"
+  insample_end: "2019-12-31"
+  oos_start: "2020-01-01"
+  oos_end: "2026-10-31"
+  auto_adjust: true
+  force_refresh: false
+  static_weights:
+    SPY: 0.60
+    TLT: 0.40
+    GLD: 0.00
+
+features:
+  realized_vol_windows: [10, 21, 63]
+  range_vol_window: 21
+  vix_zscore_window: 21
+  credit_momentum_window: 21
+  correlation_windows: [21, 63]
+  momentum_windows: [21, 63]
+  forward_horizon_days: 5
+  trailing_vol_window: 21
+  stress_threshold_lookback: 252
+  stress_quantile: 0.80
+
+hmm:
+  n_regimes: 2
+  covariance_type: diag
+  n_iter: 200
+  tol: 0.0001
+  min_covar: 0.0001
+  # State 0 is the lower-variance state after a deterministic sort.
+  observation_columns:
+    - spy_log_return
+    - rv_21
+    - vix_zscore_21
+    - credit_return_spread
+
+cv:
+  n_splits: 5
+  embargo_pct: 0.02
+
+lightgbm:
+  objective: binary
+  max_depth: 3
+  num_leaves: 7
+  min_child_samples: 50
+  reg_alpha: 1.0
+  reg_lambda: 5.0
+  learning_rate: 0.05
+  n_estimators: 300
+  subsample: 0.80
+  colsample_bytree: 0.80
+  min_split_gain: 0.0
+  subsample_freq: 1
+  n_jobs: 1
+  verbosity: -1
+  calibration: isotonic
+  use_scale_pos_weight: true
+
+allocation:
+  transaction_cost_bps: 5.0
+  low_stress_weights:
+    SPY: 0.70
+    TLT: 0.20
+    GLD: 0.10
+  high_stress_weights:
+    SPY: 0.10
+    TLT: 0.55
+    GLD: 0.35
+
+validation:
+  risk_free_rate: 0.0
+  n_trials: 4
+
+output:
+  shap_max_samples: 500
+  figure_dpi: 200

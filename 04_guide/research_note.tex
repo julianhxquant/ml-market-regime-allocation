@@ -1,0 +1,333 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\linespread{1.05}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{1.15em}
+
+\title{Causal Regime Probabilities and Dynamic Allocation\\across Equities, Treasuries, and Gold}
+\author{Market Regime Allocation Research Note}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Equity volatility clusters, credit spreads reprice risk appetite, and the
+equity--bond correlation is not a constant of nature. This note estimates the
+probability of a high-volatility stress state with two models that are not
+allowed to see the future: a Gaussian hidden Markov model scored by the
+forward filter, and a heavily regularized gradient-boosted tree trained with
+purged and embargoed cross-validation. The probability known at the close of
+date \(t\) scales a fully invested book of SPY, TLT, and GLD that earns the
+return of date \(t+1\), after a configured transaction cost. Out-of-sample
+performance is reported with standard ratios and with the deflated Sharpe
+ratio of \citet{bailey2014deflated}.
+\end{abstract}
+
+\section{Economic intuition}
+\label{sec:intuition}
+
+Volatility clustering is the empirical fact that large moves follow large
+moves \citep{engle1982autoregressive}. A two-state hidden Markov model is a
+compact way to let the level of that volatility jump without writing a
+separate equation for every horizon \citep{hamilton1989new,ang2012regime}.
+In the low-volatility state, equity risk is compensated and a larger equity
+weight is tolerable. In the high-volatility state, investors historically bid
+for duration and for assets that are not claims on corporate cash flows.
+That flight-to-quality motive is why the defensive sleeve here is split
+between long-duration Treasuries (TLT) and gold (GLD), rather than being
+placed entirely in bonds. The equity--bond correlation itself changes across
+macro regimes: it is often negative in disinflationary growth scares and can
+turn positive when inflation is the shock. A single static 60/40 weight cannot
+express that shift.
+
+The feature set is built to observe those mechanisms at the close of date
+\(t\), using no later price. Multi-horizon equity realized volatility, together
+with the Parkinson and Garman--Klass range estimators
+\citep{parkinson1980extreme,garman1980estimation}, measures how wide the
+recent path has been. The slope \(VIX_t / VIX3M_t\) summarizes the volatility
+term structure: acute stress tends to invert it, while a complacent market
+keeps the short tenor below the three-month tenor. A trailing \(z\)-score of
+VIX places today's level against its own recent mean. The spread between HYG
+and LQD log returns, and its trailing sum, is a market-price measure of credit
+risk appetite. Trailing equity--bond correlations and cross-asset momentum
+describe whether the defensive assets have actually been diversifying, and
+whether capital has already rotated.
+
+The supervised label is a volatility-stress indicator, not a directional call.
+On date \(t\) the label equals one when the annualized realized volatility of
+the next \(h\) equity log returns exceeds a quantile of trailing realized
+volatility that is itself computed with data through \(t\) only. The label is
+not known at \(t\). It is known at the close \(t_{1}\), \(h\) sessions later.
+That gap is the reason the validation design in Section~\ref{sec:validity}
+exists.
+
+\section{Mathematical formulation}
+\label{sec:math}
+
+\subsection{Gaussian HMM and the forward filter}
+
+Let \(S_t \in \{0,\ldots,K-1\}\) be a latent regime and \(x_t \in \mathbb{R}^{d}\)
+a vector of in-sample-standardized returns and volatility features. The
+model is a first-order Markov chain with Gaussian emissions,
+\begin{align}
+P(S_t = j \mid S_{t-1} = i) &= A_{ij}, \\
+x_t \mid S_t = k &\sim \mathcal{N}(\mu_k, \Sigma_k).
+\end{align}
+Parameters \(\pi\), \(A\), \(\mu\), and \(\Sigma\) are estimated by expectation
+maximization on the in-sample window only. After estimation, states are
+permuted so that total emission variance is increasing in the state index.
+With \(K = 2\), state 0 is the low-volatility state and state 1 is the
+high-volatility state. The permutation is a function of the fitted
+covariances, not of a subjective labeling of the smoothed path.
+
+The object used for allocation is the filtered probability
+\(P(S_t = k \mid \mathcal{F}_t)\), where \(\mathcal{F}_t = \sigma(x_0,\ldots,x_t)\).
+Write the joint quantity
+\(\alpha_t(k) = P(x_0,\ldots,x_t, S_t = k)\). The forward recursion is
+\begin{align}
+\alpha_0(k) &= \pi_k \, \mathcal{N}(x_0; \mu_k, \Sigma_k), \\
+\alpha_t(k) &= \mathcal{N}(x_t; \mu_k, \Sigma_k)
+\sum_{j} \alpha_{t-1}(j) \, A_{jk},
+\end{align}
+and the filter is the normalization
+\begin{equation}
+P(S_t = k \mid \mathcal{F}_t)
+= \frac{\alpha_t(k)}{\sum_{j} \alpha_t(j)}.
+\label{eq:filter}
+\end{equation}
+The implementation accumulates \eqref{eq:filter} in log space. The backward
+variables of the forward--backward algorithm are not computed. In particular,
+the smoothed probability \(P(S_t \mid \mathcal{F}_T)\) is not a trading
+signal: it depends on observations after \(t\). Given frozen parameters,
+\(\alpha_t\) does not depend on \(x_{t+1},\ldots,x_T\). The code tests that
+claim by truncating the sample and by replacing the suffix.
+
+Inside the in-sample window the \emph{parameters} are functions of the whole
+in-sample path, so filtered probabilities dated before the sample ends are
+not a live track record. The tracked book starts at the out-of-sample date.
+From that date forward, the parameters are frozen and each filtered
+probability uses only the recursion in \eqref{eq:filter}.
+
+\subsection{Regularized boosted trees}
+
+The supervised target \(Y_t \in \{0,1\}\) is the forward stress label defined
+above. The model reports
+\begin{equation}
+p_t = P(Y_t = 1 \mid X_t),
+\label{eq:lgb}
+\end{equation}
+where \(X_t\) contains only the trailing features known at the close of \(t\).
+This is the probability of the upcoming stress window, which the allocation
+treats as the signal available for the next session.
+
+LightGBM minimizes a regularized binary objective. Depth, leaf count, minimum
+child size, and the \(L_1\) and \(L_2\) penalties are set in the configuration
+so that the tree cannot memorize a five-day label. Class imbalance is handled
+with a positive-class weight computed inside each training fold, not from the
+out-of-sample frequency. Out-of-fold scores from purged cross-validation are
+passed to an isotonic (or, if configured, Platt) calibrator. The calibrator
+is fit on in-sample out-of-fold scores only. The booster used for the
+backtest is then refit on every eligible in-sample row, and the frozen
+calibrator maps its raw scores into \([0,1]\).
+
+SHAP values \citep{lundberg2017unified} attribute the uncalibrated booster
+score on an out-of-sample feature sample. Isotonic calibration is monotone in
+the raw score, so the attribution describes the ranking the allocator sees,
+not a second model.
+
+\subsection{Mapping probability into weights}
+
+Let \(w_L\) and \(w_H\) be the configured low-stress and high-stress books,
+each summing to one across SPY, TLT, and GLD. The target at the close of \(t\) is
+\begin{equation}
+w_t^{\star} = (1 - p_t)\, w_L + p_t\, w_H.
+\label{eq:mix}
+\end{equation}
+As \(p_t\) rises, the equity weight falls and the Treasury and gold weights
+rise. The book that earns the simple return \(r_{t}\) is \(w_{t-1}^{\star}\),
+not \(w_t^{\star}\). Net of costs,
+\begin{equation}
+R_t = w_{t-1}^{\star}\cdot r_t - c\, \tau_t,
+\label{eq:net}
+\end{equation}
+where \(c\) is the one-way cost implied by the configured basis-point charge
+and \(\tau_t\) is one-way turnover. Turnover between two long-only books is
+half the \(L_1\) distance from the holdings drifted by \(r_t\) to the new
+target. The first deployment, from cash into the initial book, trades the
+full notional. Buy-and-hold SPY pays the entry cost and does not rebalance.
+The static 60/40 mix and both regime books rebalance daily to their targets,
+so they pay for drift as well as for active changes.
+
+\section{Statistical validity and the anti-leakage design}
+\label{sec:validity}
+
+\subsection{Purging and the embargo}
+
+Following \citet{lopezdeprado2018advances}, each supervised row \(i\) carries a
+label interval \([t_{0,i}, t_{1,i}]\). Here \(t_{0,i}\) is the feature
+timestamp and \(t_{1,i}\) is the close at which the \(h\)-day realized
+volatility is fully observed. A training row \(i\) overlaps a test row \(j\)
+when
+\begin{equation}
+t_{0,i} \le t_{1,j}
+\quad\text{and}\quad
+t_{1,i} \ge t_{0,j}.
+\label{eq:overlap}
+\end{equation}
+Purging deletes every training row that overlaps any row in the test fold,
+including rows whose features are dated before the test fold but whose labels
+spill into it. With \(T\) supervised rows and embargo fraction \(\varepsilon\),
+the embargo width is
+\begin{equation}
+h_{\mathrm{emb}} = \lfloor T \varepsilon \rfloor
+\label{eq:embargo}
+\end{equation}
+bars immediately after the last test index. Those bars are removed from the
+training set because nearby feature vectors are serially correlated even when
+their label intervals no longer overlap. Folds are contiguous blocks in time
+order. The final economic test is not one of these folds. It is the period
+after 31 December 2019. Every training label used for that model satisfies
+\(t_{1,i}\) on or before the in-sample end, so the five-day labels that reach
+into January 2020 are discarded.
+
+Purged K-fold inside the in-sample window is a diagnostic and a calibration
+device. A model that predicts an early in-sample fold may still be trained on
+later in-sample rows that survive the embargo. That is the usual purged
+K-fold contract, and it is not a walk-forward certificate. The walk-forward
+statement in this study is the single out-of-sample window, with parameters
+chosen before it starts.
+
+\subsection{Deflated Sharpe ratio}
+
+Let \(R\) be a sample of \(n\) simple excess returns, \(\widehat{SR}\) their
+per-period Sharpe ratio, \(\hat\gamma_3\) their skewness, and \(\hat\gamma_4\)
+their fourth standardized moment (3 under normality, not the excess
+kurtosis). \citet{bailey2014deflated} test \(\widehat{SR}\) against a
+hurdle \(SR^{\star}\) that accounts for selection. The probabilistic Sharpe
+statistic is
+\begin{equation}
+Z = \frac{(\widehat{SR} - SR^{\star})\sqrt{n-1}}
+{\sqrt{1 - \hat\gamma_3 \widehat{SR} + \dfrac{\hat\gamma_4 - 1}{4}\widehat{SR}^{2}}},
+\label{eq:psr}
+\end{equation}
+and \(\mathrm{PSR}(SR^{\star}) = \Phi(Z)\). The deflated Sharpe ratio is this
+probability evaluated at the expected maximum Sharpe under the null,
+\begin{equation}
+SR^{\star}
+= \sqrt{V[\{\widehat{SR}\}]}\,
+\Big(
+(1-\gamma)\,Z^{-1}\!\left(1-\frac{1}{N}\right)
++ \gamma\, Z^{-1}\!\left(1-\frac{1}{N e}\right)
+\Big),
+\label{eq:srstar}
+\end{equation}
+where \(\gamma\) is the Euler--Mascheroni constant, \(N\) is the number of
+trials, and \(V[\{\widehat{SR}\}]\) is the cross-sectional variance of the
+per-period Sharpes of the strategies actually run. The annualized Sharpe in
+the performance table is \(\widehat{SR}\sqrt{252}\). Equation~\eqref{eq:psr}
+uses the per-period number. In this configuration \(N\) equals the number of
+books in the table. A larger search than those four books would require a
+larger \(N\) before the deflated Sharpe could be read as a multiple-testing
+correction for the whole research process.
+
+\section{Empirical design and results}
+\label{sec:results}
+
+Prices are dividend-adjusted daily bars from the configured history start,
+aligned on the intersection of available closes. The in-sample fit window is
+1 January 2010 through 31 December 2019. The out-of-sample window is
+1 January 2020 through 31 October 2026. The HMM observation vector is the
+equity log return, 21-day realized volatility, the 21-day VIX \(z\)-score, and
+the HYG--LQD log-return spread, standardized with in-sample mean and variance.
+The boosted model sees the full stationary feature list.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{../02_output/figures/spy_causal_regimes.png}
+\caption{Rebased S\&P 500 wealth. Shading is the causal filtered probability of the high-volatility HMM state. The dashed line marks the start of the out-of-sample window. Filtered values before that line use parameters estimated on the full in-sample window and are illustrative. Filtered values after the line use those frozen parameters.}
+\label{fig:regimes}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\textwidth]{../02_output/figures/shap_summary_bar.png}
+\caption{Mean absolute SHAP values of the LightGBM booster on an out-of-sample feature sample. Larger bars are the features that move the uncalibrated stress score.}
+\label{fig:shap}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{../02_output/figures/oos_wealth_drawdown.png}
+\caption{Out-of-sample growth of one dollar and the associated drawdown. Buy-and-hold SPY does not rebalance after entry. The static 60/40 mix and both regime allocations rebalance to target each close. All four books pay the configured transaction cost.}
+\label{fig:wealth}
+\end{figure}
+
+The numerical summary below is written by the pipeline. It is not transcribed
+by hand.
+
+\medskip
+\noindent\input{../02_output/tables/headline_results.tex}
+
+\input{../02_output/tables/purged_cv_fold_metrics.tex}
+\input{../02_output/tables/classification_metrics.tex}
+\input{../02_output/tables/oos_portfolio_metrics.tex}
+\input{../02_output/tables/shap_importance.tex}
+
+Table~\ref{tab:purged-cv} counts, for each in-sample fold, how many rows were
+removed by the overlap rule and the embargo, and it reports the Brier score
+and ROC-AUC of that fold's raw out-of-fold scores. Table~\ref{tab:classification}
+scores the probabilities that actually enter \eqref{eq:mix} against the
+forward volatility label. The HMM probability is not trained on that label;
+its Brier score and ROC-AUC are a coherence check, not a likelihood the EM
+algorithm maximized. Table~\ref{tab:performance} is the economic comparison.
+The deflated Sharpe column is \eqref{eq:psr}--\eqref{eq:srstar}.
+Table~\ref{tab:shap} ranks features by mean absolute SHAP and is the numerical
+companion of Figure~\ref{fig:shap}.
+
+Two readings should be resisted. A higher Sharpe than buy-and-hold on this
+path is not, by itself, a capacity or a causal claim about monetary policy.
+And a deflated Sharpe computed with \(N = 4\) does not protect a researcher
+who tried many unpublished variants before freezing this configuration. The
+honest use of the column is comparative: it penalizes non-normality and the
+trial count that the configuration declares.
+
+\section{Limitations}
+\label{sec:limits}
+
+The HMM emissions are diagonal Gaussians. Volatility features are only
+approximately Gaussian after standardization, and a diagonal covariance cannot
+represent residual correlation among the four observation series. The stress
+label is a volatility exceedance over five sessions. A slow drawdown with
+contained realized volatility will not be labeled as stress, and a violent
+but brief spike will. The allocator is long-only and fully invested; it
+cannot cut gross exposure below the high-stress equity weight. Costs are a
+flat basis-point charge on one-way turnover, with no spread that widens in
+the stress state the model is trying to detect. The out-of-sample window
+contains the 2020 crash, the inflation bear market, and the subsequent
+recovery, but it is still one path.
+
+\section{Conclusion}
+
+Regime allocation is only as credible as the clock it respects. This study
+estimates a low-volatility state and a high-volatility state, converts the
+causal probability of the second state into a mix of equities, Treasuries,
+and gold, and trades that mix on the next bar. Purging, an embargo, a hard
+in-sample label cutoff, and the forward algorithm are what keep the
+out-of-sample numbers from being a replay of information the models had
+already seen. The deflated Sharpe ratio then asks a separate question: whether
+the resulting Sharpe is distinguishable from the best Sharpe one should expect
+after the declared number of trials, once skewness and kurtosis are taken
+seriously.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

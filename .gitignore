@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Notebooks are outside the scope of this repository
+*.ipynb
+
+# Scratch space: keep the directory, ignore its contents
+03_temp/*
+!03_temp/.gitkeep
+
+# Regenerated market data
+00_data/raw/*
+!00_data/raw/.gitkeep
+00_data/processed/*
+!00_data/processed/.gitkeep
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
