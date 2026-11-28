@@ -41,7 +41,28 @@ def export_evaluation(result: dict[str, Any]) -> None:
 
     _write_pair(fold_table, table_dir, "purged_cv_fold_metrics", "Purged K-fold classification diagnostics", "tab:purged-cv")
     _write_pair(classification, table_dir, "classification_metrics", "Out-of-sample stress-probability scores", "tab:classification")
-    _write_pair(performance, table_dir, "oos_portfolio_metrics", "Out-of-sample portfolio performance", "tab:performance")
+    _write_pair(
+        performance,
+        table_dir,
+        "oos_portfolio_metrics",
+        (
+            "Out-of-sample portfolio performance. Return and volatility are "
+            "annualized. Max DD is the maximum drawdown. Turnover is average "
+            "annual one-way turnover. DSR is the deflated Sharpe ratio."
+        ),
+        "tab:performance",
+        column_labels={
+            "ann_return": "Return",
+            "ann_volatility": "Vol.",
+            "sharpe": "Sharpe",
+            "sortino": "Sortino",
+            "calmar": "Calmar",
+            "max_drawdown": "Max DD",
+            "ann_turnover": "Turnover",
+            "deflated_sharpe": "DSR",
+        },
+        small=True,
+    )
     _write_pair(shap_table, table_dir, "shap_importance", "Mean absolute SHAP values", "tab:shap")
     _write_headline(classification, performance, table_dir / "headline_results.tex")
     result["shap_table"] = shap_table
@@ -97,24 +118,36 @@ def _write_pair(
     stem: str,
     caption: str,
     label: str,
+    column_labels: dict[str, str] | None = None,
+    small: bool = False,
 ) -> None:
     """Write one CSV and one booktabs TeX table."""
     frame.to_csv(table_dir / f"{stem}.csv", index=True)
-    latex = _frame_to_latex(frame, caption, label)
+    latex = _frame_to_latex(frame, caption, label, column_labels=column_labels, small=small)
     (table_dir / f"{stem}.tex").write_text(latex, encoding="utf-8")
 
 
-def _frame_to_latex(frame: pd.DataFrame, caption: str, label: str) -> str:
+def _frame_to_latex(
+    frame: pd.DataFrame,
+    caption: str,
+    label: str,
+    column_labels: dict[str, str] | None = None,
+    small: bool = False,
+) -> str:
     """Render a small numeric frame as a booktabs table."""
     display = frame.copy()
     formatted = display.map(_format_cell) if hasattr(display, "map") else display.applymap(_format_cell)
-    header_cells = [" "] + [_escape(str(column)) for column in formatted.columns]
+    labels = column_labels or {}
+    header_cells = [" "] + [_escape(labels.get(str(column), str(column))) for column in formatted.columns]
     alignment = "l" + "r" * len(formatted.columns)
+    size_open = ["{\\small", "\\setlength{\\tabcolsep}{4pt}"] if small else []
+    size_close = ["}"] if small else []
     lines = [
         "\\begin{table}[ht]",
         "\\centering",
         f"\\caption{{{caption}}}",
         f"\\label{{{label}}}",
+        *size_open,
         f"\\begin{{tabular}}{{{alignment}}}",
         "\\toprule",
         " & ".join(header_cells) + " \\\\",
@@ -123,7 +156,7 @@ def _frame_to_latex(frame: pd.DataFrame, caption: str, label: str) -> str:
     for index, row in formatted.iterrows():
         cells = [_escape(str(index))] + [str(value) for value in row.tolist()]
         lines.append(" & ".join(cells) + " \\\\")
-    lines.extend(["\\bottomrule", "\\end{tabular}", "\\end{table}", ""])
+    lines.extend(["\\bottomrule", "\\end{tabular}", *size_close, "\\end{table}", ""])
     return "\n".join(lines)
 
 

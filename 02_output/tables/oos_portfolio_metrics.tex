@@ -1,10 +1,12 @@
 \begin{table}[ht]
 \centering
-\caption{Out-of-sample portfolio performance}
+\caption{Out-of-sample portfolio performance. Return and volatility are annualized. Max DD is the maximum drawdown. Turnover is average annual one-way turnover. DSR is the deflated Sharpe ratio.}
 \label{tab:performance}
+{\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
-  & ann\_return & ann\_volatility & sharpe & sortino & calmar & max\_drawdown & ann\_turnover & deflated\_sharpe \\
+  & Return & Vol. & Sharpe & Sortino & Calmar & Max DD & Turnover & DSR \\
 \midrule
 HMM Allocation & 0.0641 & 0.1147 & 0.5988 & 0.8538 & 0.2155 & -0.2974 & 6.1691 & 0.8960 \\
 LightGBM Allocation & 0.0928 & 0.1180 & 0.8113 & 1.1553 & 0.3676 & -0.2524 & 6.0684 & 0.9646 \\
@@ -12,4 +14,5 @@ Static 60/40 & 0.0774 & 0.1305 & 0.6363 & 0.8984 & 0.2838 & -0.2726 & 0.6836 & 0
 Buy and Hold SPY & 0.1494 & 0.1996 & 0.7978 & 1.1297 & 0.4431 & -0.3372 & 0.0000 & 0.9610 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}

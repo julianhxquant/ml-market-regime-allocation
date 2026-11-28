@@ -1,0 +1,60 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{bailey2014deflated}
+\citation{engle1982autoregressive}
+\citation{hamilton1989new,ang2012regime}
+\citation{parkinson1980extreme,garman1980estimation}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Economic intuition}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intuition}{{1}{1}{Economic intuition}{section.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Mathematical formulation}{2}{section.2}\protected@file@percent }
+\newlabel{sec:math}{{2}{2}{Mathematical formulation}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Gaussian HMM and the forward filter}{2}{subsection.2.1}\protected@file@percent }
+\newlabel{eq:filter}{{5}{2}{Gaussian HMM and the forward filter}{equation.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Regularized boosted trees}{2}{subsection.2.2}\protected@file@percent }
+\newlabel{eq:lgb}{{6}{2}{Regularized boosted trees}{equation.6}{}}
+\citation{lundberg2017unified}
+\citation{lopezdeprado2018advances}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Mapping probability into weights}{3}{subsection.2.3}\protected@file@percent }
+\newlabel{eq:mix}{{7}{3}{Mapping probability into weights}{equation.7}{}}
+\newlabel{eq:net}{{8}{3}{Mapping probability into weights}{equation.8}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Statistical validity and the anti-leakage design}{3}{section.3}\protected@file@percent }
+\newlabel{sec:validity}{{3}{3}{Statistical validity and the anti-leakage design}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Purging and the embargo}{3}{subsection.3.1}\protected@file@percent }
+\newlabel{eq:overlap}{{9}{3}{Purging and the embargo}{equation.9}{}}
+\newlabel{eq:embargo}{{10}{3}{Purging and the embargo}{equation.10}{}}
+\citation{bailey2014deflated}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Deflated Sharpe ratio}{4}{subsection.3.2}\protected@file@percent }
+\newlabel{eq:psr}{{11}{4}{Deflated Sharpe ratio}{equation.11}{}}
+\newlabel{eq:srstar}{{12}{4}{Deflated Sharpe ratio}{equation.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Empirical design and results}{4}{section.4}\protected@file@percent }
+\newlabel{sec:results}{{4}{4}{Empirical design and results}{section.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Rebased S\&P 500 wealth. Shading is the causal filtered probability of the high-volatility HMM state. The dashed line marks the start of the out-of-sample window. Filtered values before that line use parameters estimated on the full in-sample window and are illustrative. Filtered values after the line use those frozen parameters.}}{5}{figure.1}\protected@file@percent }
+\newlabel{fig:regimes}{{1}{5}{Rebased S\&P 500 wealth. Shading is the causal filtered probability of the high-volatility HMM state. The dashed line marks the start of the out-of-sample window. Filtered values before that line use parameters estimated on the full in-sample window and are illustrative. Filtered values after the line use those frozen parameters}{figure.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Purged K-fold classification diagnostics}}{5}{table.1}\protected@file@percent }
+\newlabel{tab:purged-cv}{{1}{5}{Purged K-fold classification diagnostics}{table.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Mean absolute SHAP values of the LightGBM booster on an out-of-sample feature sample. Larger bars are the features that move the uncalibrated stress score.}}{6}{figure.2}\protected@file@percent }
+\newlabel{fig:shap}{{2}{6}{Mean absolute SHAP values of the LightGBM booster on an out-of-sample feature sample. Larger bars are the features that move the uncalibrated stress score}{figure.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Out-of-sample stress-probability scores}}{6}{table.2}\protected@file@percent }
+\newlabel{tab:classification}{{2}{6}{Out-of-sample stress-probability scores}{table.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Limitations}{6}{section.5}\protected@file@percent }
+\newlabel{sec:limits}{{5}{6}{Limitations}{section.5}{}}
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{ang2012regime}{{1}{2012}{{Ang and Timmermann}}{{}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Out-of-sample growth of one dollar and the associated drawdown. Buy-and-hold SPY does not rebalance after entry. The static 60/40 mix and both regime allocations rebalance to target each close. All four books pay the configured transaction cost.}}{7}{figure.3}\protected@file@percent }
+\newlabel{fig:wealth}{{3}{7}{Out-of-sample growth of one dollar and the associated drawdown. Buy-and-hold SPY does not rebalance after entry. The static 60/40 mix and both regime allocations rebalance to target each close. All four books pay the configured transaction cost}{figure.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{7}{section.6}\protected@file@percent }
+\bibcite{bailey2014deflated}{{2}{2014}{{Bailey and L{\'o}pez~de Prado}}{{}}}
+\bibcite{engle1982autoregressive}{{3}{1982}{{Engle}}{{}}}
+\bibcite{garman1980estimation}{{4}{1980}{{Garman and Klass}}{{}}}
+\bibcite{hamilton1989new}{{5}{1989}{{Hamilton}}{{}}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Out-of-sample portfolio performance. Return and volatility are annualized. Max DD is the maximum drawdown. Turnover is average annual one-way turnover. DSR is the deflated Sharpe ratio.}}{8}{table.3}\protected@file@percent }
+\newlabel{tab:performance}{{3}{8}{Out-of-sample portfolio performance. Return and volatility are annualized. Max DD is the maximum drawdown. Turnover is average annual one-way turnover. DSR is the deflated Sharpe ratio}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Mean absolute SHAP values}}{8}{table.4}\protected@file@percent }
+\newlabel{tab:shap}{{4}{8}{Mean absolute SHAP values}{table.4}{}}
+\bibcite{lopezdeprado2018advances}{{6}{2018}{{L{\'o}pez~de Prado}}{{}}}
+\bibcite{lundberg2017unified}{{7}{2017}{{Lundberg and Lee}}{{}}}
+\bibcite{parkinson1980extreme}{{8}{1980}{{Parkinson}}{{}}}
+\gdef \@abspage@last{9}
